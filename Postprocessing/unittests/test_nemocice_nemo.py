@@ -112,6 +112,21 @@ class StencilTests(unittest.TestCase):
         self.assertEqual(sixhr_set,
                          [fname for fname in self.files if '6h_' in fname])
 
+    def test_means_cmd_default(self):
+        '''Test the default exec return of mean_cmd'''
+        func.logtest('Assert default means command')
+        self.nemo.naml.processing.means_cmd = 'mean_nemo.exe'
+        self.assertEqual(self.nemo.means_cmd(), 'mean_nemo.exe')
+
+    def test_means_cmd_field(self):
+        '''Test the field specific exec return of means_cmd'''
+        func.logtest('Assert default means command')
+        self.nemo.naml.processing.means_cmd = 'mean_nemo.exe'
+        self.nemo.naml.processing.means_cmd_scalars = 'ncra --64bit'
+        self.assertEqual(self.nemo.means_cmd(field='grid-X'), 'mean_nemo.exe')
+        self.assertEqual(self.nemo.means_cmd(field='SBC-scalar'), 'ncra --64bit')    
+        self.assertEqual(self.nemo.means_cmd(field='diaptr'), 'ncra --64bit')
+        
     def test_model_realm_ocean(self):
         '''Test model_realm returns regular expression for ocean files'''
         self.assertEqual(self.nemo.model_realm('grid_T'), 'o')
@@ -283,7 +298,7 @@ class RebuildTests(unittest.TestCase):
         '''Test definition of NEMO namelist properties'''
         func.logtest('Assert NEMO namelist properties:')
         self.assertEqual(self.defaults.exec_rebuild, self.nemo.rebuild_cmd)
-        self.assertEqual(self.defaults.means_cmd, self.nemo.means_cmd)
+        self.assertEqual(self.defaults.ncatted_cmd, self.nemo.ncatted_cmd)
 
     def test_buffer_rebuild(self):
         '''Test rebuild buffer value extraction'''

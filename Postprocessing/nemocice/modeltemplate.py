@@ -557,8 +557,7 @@ class ModelTemplate(control.RunPostProc):
         pass
 
     # *** MEANING *** #########################################################
-    @property
-    def means_cmd(self):
+    def get_means_cmd(self, field=None):
         '''
         Command: Executable + Arguments upto but not including
         the filename(s)
@@ -595,7 +594,7 @@ class ModelTemplate(control.RunPostProc):
                 if inputs.custom:
                     pmean.set_title(prefix=inputs.custom)
 
-                cmd = ' '.join([self.means_cmd,
+                cmd = ' '.join([self.get_means_cmd(field=inputs.custom),
                                 ' '.join(meanset),
                                 pmean.fname['file']])
                 rcode = climatemean.create_mean(pmean, cmd,
@@ -689,11 +688,7 @@ class ModelTemplate(control.RunPostProc):
                 match_bases = '({})'.format('|'.join(list(additional) +
                                                      requested_means))
                 for field in self.mean_fields:
-                    if field.lower() in ['diaptr', 'scalar']:
-                        # These NEMO files cannot currently be compressed.
-                        pass
-                    else:
-                        self.compress_netcdf_files(match_bases, field)
+                    self.compress_netcdf_files(match_bases, field)
 
     @timer.run_timer
     def compress_netcdf_files(self, base, fieldtype, sourcedir=None):
@@ -735,6 +730,15 @@ class ModelTemplate(control.RunPostProc):
                 compression=self.naml.processing.compression_level,
                 chunking=chunks
                 )
+
+            if rcode == 0:
+                # Test that .nc file is not corrupt, and fail if so
+                ncid = netcdf_utils.get_dataset(fname, action='r')
+                if len(ncid.variables) == 0:
+                    msg = 'Mean file contains no fields: ' + fname
+                    utils.log_msg(msg, level='WARN')
+                    rcode = -1
+                    
             if rcode != 0:
                 # Prevent archive - tag file as failed to compress (debug mode)
                 os.rename(fname, fname + fail_tag)

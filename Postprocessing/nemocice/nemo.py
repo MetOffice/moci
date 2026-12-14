@@ -160,6 +160,20 @@ class NemoPostProc(mt.ModelTemplate):
                        f in self.naml.processing.chunking_exclude_fields]
         if excl_fields:
             return r'.*_({})\.nc'.format(('|').join(excl_fields))
+        
+    def means_cmd(self, field=None):
+        '''
+        Command: Executable + Arguments upto but not including
+        the filename(s)
+        '''
+        scalars_cmd = self.naml.processing.means_cmd_scalars
+        if scalars_cmd and any(['scalar' in str(field),
+                                field == 'diaptr']):
+            cmd = scalars_cmd
+        else:
+            cmd = self.naml.processing.means_cmd
+
+        return cmd
 
     def model_realm(self, field):
         '''
