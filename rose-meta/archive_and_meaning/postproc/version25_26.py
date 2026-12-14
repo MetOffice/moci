@@ -135,11 +135,11 @@ class pp25_pr73(MacroUpgrade):
         return config, self.reports
 
 
-class pp25_prXX(MacroUpgrade):
+class pp25_pr83(MacroUpgrade):
 
-    """Upgrade macro for PR #XX by Erica Neininger."""
+    """Upgrade macro for PR #83 by Erica Neininger."""
     BEFORE_TAG = "pp25_pr73"
-    AFTER_TAG = "pp25_prXX"
+    AFTER_TAG = "pp25_pr83"
 
     def upgrade(self, config, meta_config=None):
         """Allow for an alternative meaning utility for scalar fields"""
