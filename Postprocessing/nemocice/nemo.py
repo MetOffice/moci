@@ -53,13 +53,24 @@ class NemoPostProc(mt.ModelTemplate):
     @property
     def _mean_fields(self):
         ''' Return the means fieldsfile types to be processed '''
-        fields = []
-        if self.naml.processing.means_fieldsfiles:
-            fields += utils.ensure_list(self.naml.processing.means_fieldsfiles)
-        else:
-            for val in self.model_components.values():
-                fields += [f for f in val if 'shelf' not in f]
-        return sorted(fields)
+        try:
+            return self._meanfields
+
+        except AttributeError:
+            # Initial pass - check for user defined fields
+            fields = []
+            if self.naml.pp.process_all_fieldsfiles is True:
+                for val in self.model_components.values():
+                    fields += [f for f in val if 'shelf' not in f]
+            else:
+                for namlvar in [v for v in dir(self.naml.processing)
+                                if v.startswith('means_fields_')]:
+                    fields += utils.ensure_list(
+                        getattr(self.naml.processing, namlvar)
+                    )
+            self._meanfields = sorted(fields)
+
+        return self._meanfields
 
     @property
     def _region_fields(self):
@@ -89,13 +100,31 @@ class NemoPostProc(mt.ModelTemplate):
     @property
     def model_components(self):
         '''Name of model component, to be used as a prefix to archived files '''
-        return OrderedDict([
-            ('nemo', ['grid_T', 'grid_U', 'grid_V', 'isf_T',
-                      'grid_W', 'diaptr', 'trnd3d', 'scalar',
-                      'UK_shelf_T', 'UK_shelf_U', 'UK_shelf_V']),
-            ('si3', ['icemod', 'icemod_1d', 'SBC_scalar']),
-            ('medusa', ['ptrc_T', 'diad_T', 'ptrd_T']),
+        try:
+           rtn_components = self._model_components
+
+        except AttributeError:
+            # Initial pass - include user defined fields to process
+            rtn_components = OrderedDict([
+                ('nemo', ['grid_T', 'grid_U', 'grid_V', 'grid_W', 'grid_X',
+                          'eAMM7_T', 'eAMM7_U', 'eAMM7_V',
+                          'isf_T', 'diaptr', 'trnd3d', 'scalar',
+                          'UK_shelf_T', 'UK_shelf_U', 'UK_shelf_V']),
+                ('si3', ['icemod', 'icemod_1d', 'SBC_scalar']),
+                ('medusa', ['ptrc_T', 'diad_T', 'ptrd_T']),
             ])
+            if self.naml.pp.process_all_fieldsfiles is False:
+                pfix = 'means_fields_'
+                for var in dir(self.naml.processing):
+                    if var.startswith(pfix):
+                        model_cmpt = var.split(pfix)[-1].lower()
+                        standard_vals = rtn_components.get(model_cmpt, [])
+                        user_vals = utils.ensure_list(getattr(self.naml.processing, var))
+                        rtn_components[model_cmpt] = list(set(standard_vals + user_vals))
+
+            self._model_components = rtn_components
+
+        return rtn_components
 
     @property
     def cfcompliant_output(self):
@@ -160,6 +189,21 @@ class NemoPostProc(mt.ModelTemplate):
                        f in self.naml.processing.chunking_exclude_fields]
         if excl_fields:
             return r'.*_({})\.nc'.format(('|').join(excl_fields))
+        
+    def means_cmd(self, field=None):
+        '''
+        Command: Executable + Arguments upto but not including
+        the filename(s)
+        '''
+        scalars_cmd = self.naml.processing.means_cmd_scalars
+        if scalars_cmd and any(['scalar' in str(field),
+                                field == 'diaptr']):
+            cmd = scalars_cmd
+        else:
+            cmd = self.naml.processing.means_cmd
+
+        return cmd
+
 
     def model_realm(self, field):
         '''

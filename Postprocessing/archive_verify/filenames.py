@@ -20,7 +20,8 @@ MODEL_COMPONENTS = {
     # Key=model name
     # Value=tuple(realm, dict(fields associated with netCDF model component(s)))
     'atmos': {'atmos': ('a', [FIELD_REGEX], [''])},
-    'nemo': {'nemo': ('o', ['grid-U', 'grid-V', 'grid-W', 'grid-T',
+    'nemo': {'nemo': ('o', ['grid-U', 'grid-V', 'grid-W', 'grid-T', 'grid-X',
+                            'eAMM7_T', 'eAMM7_U', 'eAMM7_V',
                             'diaptr', 'trnd3d', 'scalar', 'isf-T',
                             'UK-shelf-T', 'UK-shelf-U', 'UK-shelf-V'],
                       ['', 'icebergs']),

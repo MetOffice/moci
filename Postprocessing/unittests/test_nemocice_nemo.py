@@ -112,6 +112,21 @@ class StencilTests(unittest.TestCase):
         self.assertEqual(sixhr_set,
                          [fname for fname in self.files if '6h_' in fname])
 
+    def test_means_cmd_default(self):
+        '''Test the default exec return of mean_cmd'''
+        func.logtest('Assert default means command')
+        self.nemo.naml.processing.means_cmd = 'mean_nemo.exe'
+        self.assertEqual(self.nemo.means_cmd(), 'mean_nemo.exe')
+
+    def test_means_cmd_field(self):
+        '''Test the field specific exec return of means_cmd'''
+        func.logtest('Assert default means command')
+        self.nemo.naml.processing.means_cmd = 'mean_nemo.exe'
+        self.nemo.naml.processing.means_cmd_scalars = 'ncra --64bit'
+        self.assertEqual(self.nemo.means_cmd(field='grid-X'), 'mean_nemo.exe')
+        self.assertEqual(self.nemo.means_cmd(field='SBC-scalar'), 'ncra --64bit')    
+        self.assertEqual(self.nemo.means_cmd(field='diaptr'), 'ncra --64bit')
+        
     def test_model_realm_ocean(self):
         '''Test model_realm returns regular expression for ocean files'''
         self.assertEqual(self.nemo.model_realm('grid_T'), 'o')
@@ -142,27 +157,34 @@ class Propertytests(unittest.TestCase):
     def test_fields_property_default(self):
         '''Test the return value of the fields property - default'''
         func.logtest('Assert return value of fields property:')
-        self.assertEqual(self.nemo.naml.processing.means_fieldsfiles, None)
+        self.assertEqual(self.nemo.naml.pp.process_all_fieldsfiles, True)
         self.assertListEqual(sorted(self.nemo.mean_fields),
-                             ['SBC_scalar', 'diad_T', 'diaptr', 'grid_T',
-                              'grid_U', 'grid_V', 'grid_W',
+                             ['SBC_scalar', 'diad_T', 'diaptr',
+                              'eAMM7_T', 'eAMM7_U', 'eAMM7_V',
+                              'grid_T', 'grid_U', 'grid_V', 'grid_W', 'grid_X',
                               'icemod', 'icemod_1d', 'isf_T',
                               'ptrc_T', 'ptrd_T',
                               'scalar', 'trnd3d'])
         self.assertEqual(self.nemo.naml.processing.region_fieldsfiles, None)
         self.assertListEqual(self.nemo.inst_fields, [])
 
-    def test_fields_property_single(self):
-        '''Test the return value of the fields property - single'''
+    def test_fields_property_userdefined(self):
+        '''Test the return value of the fields property - user defined single'''
         func.logtest('Assert return of the fields property - single supplied:')
-        self.nemo.naml.processing.means_fieldsfiles = 'grid_W'
-        self.assertListEqual(self.nemo._mean_fields, ['grid_W'])
+        self.nemo.naml.pp.process_all_fieldsfiles = False
+        del self.nemo._meanfields
+        self.nemo.naml.processing.means_fields_nemo = ['grid_U', 'grid_T']
+        self.nemo.naml.processing.means_fields_medusa = ['ptrc_T']
+        self.assertListEqual(self.nemo._mean_fields, ['grid_T', 'grid_U', 'ptrc_T'])
 
-    def test_fields_property_list(self):
+    def test_fields_property_nonstandard(self):
         '''Test the return value of the fields property - list'''
         func.logtest('Assert return of fields property - list supplied:')
-        self.nemo.naml.processing.means_fieldsfiles = ['grid_U', 'grid_T']
-        self.assertListEqual(self.nemo._mean_fields, ['grid_T', 'grid_U'])
+        self.nemo.naml.pp.process_all_fieldsfiles = False
+        del self.nemo._meanfields
+        self.nemo.naml.processing.means_fields_nemo = ['grid_U', 'grid_T']
+        self.nemo.naml.processing.means_fields_modelx = 'mod_X'
+        self.assertListEqual(self.nemo._mean_fields, ['grid_T', 'grid_U', 'mod_X'])
 
     def test_region_fields_property(self):
         '''Test the return value of the fields property - regional inst'''
@@ -283,7 +305,7 @@ class RebuildTests(unittest.TestCase):
         '''Test definition of NEMO namelist properties'''
         func.logtest('Assert NEMO namelist properties:')
         self.assertEqual(self.defaults.exec_rebuild, self.nemo.rebuild_cmd)
-        self.assertEqual(self.defaults.means_cmd, self.nemo.means_cmd)
+        self.assertEqual(self.defaults.ncatted_cmd, self.nemo.ncatted_cmd)
 
     def test_buffer_rebuild(self):
         '''Test rebuild buffer value extraction'''
@@ -1429,6 +1451,32 @@ class UtilityMethodTests(unittest.TestCase):
         self.nemo.move_to_share(pattern=r'abcde')
         self.assertEqual(mock_rbld.mock_calls, [])
         mock_mt.assert_called_once_with(pattern='abcde')
+
+    def test_components_default(self):
+        '''Test default component extraction'''
+        func.logtest('Assert default model components:')
+        components = self.nemo.model_components
+        self.assertIn('nemo', components)
+        self.assertIn('si3', components)
+        self.assertIn('medusa', components)
+
+    def test_components_userdefined(self):
+        '''Test user-defined component extraction'''
+        func.logtest('Assert user-defined model components:')
+        self.nemo.naml.pp.process_all_fieldsfiles = False
+        del self.nemo._model_components
+        self.nemo.naml.processing.means_fields_medusa = 'New_Medusa'
+        self.nemo.naml.processing.means_fields_si3 = ['NewSi3']
+        self.nemo.naml.processing.means_fields_Mod = 'New_Mod'
+    
+        components = self.nemo.model_components
+
+        self.assertListEqual(sorted(components['medusa']),
+                             sorted(['ptrc_T', 'diad_T', 'ptrd_T', 'New_Medusa']))
+        self.assertListEqual(sorted(components['si3']),
+                             sorted(['icemod', 'icemod_1d', 'SBC_scalar', 'NewSi3']))
+        self.assertListEqual(sorted(components['mod']),
+                             sorted(['New_Mod']))
 
     def test_components_nemo_model(self):
         '''Test component extraction - nemo model identification'''

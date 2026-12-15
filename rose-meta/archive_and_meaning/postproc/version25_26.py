@@ -133,3 +133,62 @@ class pp25_pr73(MacroUpgrade):
                          "")
 
         return config, self.reports
+
+
+class pp25_prXX(MacroUpgrade):
+
+    """Upgrade macro for PR #XX by Erica Neininger."""
+    BEFORE_TAG = "pp25_pr73"
+    AFTER_TAG = "pp25_prXX"
+
+    def upgrade(self, config, meta_config=None):
+        """Allow for an alternative meaning utility for scalar fields"""
+
+        # Alternative meaning tool for scalar fieldsfiles
+        # -->  Best guess - ncra presumed to live alongside ncatted
+        ncatted = self.get_setting_value(
+            config, ["namelist:nemo_processing", "ncatted_cmd"]
+        )
+        ncra = ncatted.split('ncatted')[0] + "ncra --64bit_offset"
+        self.add_setting(config,
+                         ["namelist:nemo_processing", "means_cmd_scalars"],
+                         ncra)
+
+        # Split &nemo_processing/means_fieldsfiles by model component
+        inputs = self.get_setting_value(
+            config, ["namelist:nemo_processing", "means_fieldsfiles"]
+        )
+        self.remove_setting(
+            config, ["namelist:nemo_processing", "means_fieldsfiles"]
+        )
+
+        nemofields = ['grid_T', 'grid_U', 'grid_V', 'grid_W', 'grid_X',
+                      'eAMM7_T', 'eAMM7_U', 'eAMM7_V',
+                      'isf_T', 'diaptr', 'trnd3d', 'scalar',
+                      'UK_shelf_T', 'UK_shelf_U', 'UK_shelf_V']
+        nemofields = [f for f in nemofields if f in inputs]
+        self.add_setting(config,
+                         ["namelist:nemo_processing", "means_fields_nemo"],
+                         ','.join(nemofields))
+
+        medusafields = ['ptrc_T', 'diad_T', 'ptrd_T']
+        medusafields = [f for f in medusafields if f in inputs]
+        self.add_setting(config,
+                         ["namelist:nemo_processing", "means_fields_medusa"],
+                         ','.join(medusafields))
+        
+        si3fields = ['icemod', 'icemod_1d', 'SBC_scalar']
+        si3fields = [f for f in si3fields if f in inputs]
+        self.add_setting(config,
+                         ["namelist:nemo_processing", "means_fields_si3"],
+                         ','.join(si3fields))
+
+        print('***********************************************************************\n'
+              '[INFO] Please be aware that `&nemo_processing/means_fieldsfiles`\n'
+              '       has been replaced by component specific variables:\n'
+              '           `means_fields_<component>`.\n'
+              '       flow.cylc and/or optional configurations may need to be updated.\n'
+              '***********************************************************************'
+              )
+
+        return config, self.reports   

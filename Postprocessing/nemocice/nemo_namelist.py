@@ -22,9 +22,8 @@ class TopLevel(template_namelist.TopLevel):
 
 class Processing(template_namelist.Processing):
     ''' Default values for nemo_processing namelist '''
-    means_fieldsfiles = None
 
-    exec_rebuild = '/projects/ocean/hadgem3/scripts/GC2.0/rebuild_nemo.exe'
+    exec_rebuild = 'rebuild_nemo.exe'
     exec_rebuild_icebergs = os.environ['CYLC_WORKFLOW_SHARE_DIR'] + \
         '/bin/icb_combrest.py'
     exec_rebuild_iceberg_trajectory = os.environ['CYLC_WORKFLOW_SHARE_DIR'] + \
@@ -41,8 +40,13 @@ class Processing(template_namelist.Processing):
     rebuild_mean_buffer = None
     rebu_cache = None
 
-    means_cmd = '/projects/ocean/hadgem3/scripts/GC2.0/mean_nemo.exe'
-    ncatted_cmd = '/projects/ocean/hadgem3/nco/nco-4.4.7/bin/ncatted'
+    means_cmd = 'mean_nemo.exe'
+    means_cmd_scalars = 'ncra --64bit_offset'
+    means_fields_nemo = []
+    means_fields_medusa = []
+    means_fields_si3 = []
+
+    ncatted_cmd = 'ncatted'
 
     chunking_arguments = 'time_counter/1,y/205,x/289'
     chunking_exclude_fields = ''
