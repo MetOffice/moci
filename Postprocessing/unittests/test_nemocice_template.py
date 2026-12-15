@@ -559,7 +559,7 @@ class MeansTests(unittest.TestCase):
 
         self.model.preprocess_meanset.assert_called_once_with(cmpt_files)
 
-        cmd = '{} {} MeanFileName'.format(self.model.means_cmd,
+        cmd = '{} {} MeanFileName'.format(self.model.get_means_cmd(),
                                           ' '.join(cmpt_files))
         mock_create.assert_called_once_with(mock.ANY, cmd, [0]*5)
         self.assertTrue(isinstance(mock_create.call_args[0][0],
@@ -594,7 +594,7 @@ class MeansTests(unittest.TestCase):
 
         self.model.preprocess_meanset.assert_called_once_with(cmpt_files)
 
-        cmd = '{} {} MeanFileName'.format(self.model.means_cmd,
+        cmd = '{} {} MeanFileName'.format(self.model.get_means_cmd(),
                                           ' '.join(cmpt_files))
         mock_create.assert_called_once_with(mock.ANY, cmd, [0]*5)
         self.assertTrue(isinstance(mock_create.call_args[0][0],
@@ -637,7 +637,7 @@ class MeansTests(unittest.TestCase):
 
         self.model.preprocess_meanset.assert_called_once_with(cmpt_files)
 
-        cmd = '{} {} MeanFileName'.format(self.model.means_cmd,
+        cmd = '{} {} MeanFileName'.format(self.model.get_means_cmd(),
                                           ' '.join(cmpt_files))
         mock_create.assert_called_once_with(mock.ANY, cmd, [0]*5)
         self.assertTrue(isinstance(mock_create.call_args[0][0],
@@ -666,7 +666,7 @@ class MeansTests(unittest.TestCase):
         with mock.patch('modeltemplate.utils.create_dir'):
             self.model.create_means()
 
-        cmd = '{} {} MeanFileName'.format(self.model.means_cmd,
+        cmd = '{} {} MeanFileName'.format(self.model.get_means_cmd(),
                                           ' '.join(cmpt_files))
         mock_create.assert_called_once_with(mock.ANY, cmd, [0]*5)
         self.assertListEqual(self.model.fix_mean_time.mock_calls, [])
@@ -890,12 +890,14 @@ class ArchiveTests(unittest.TestCase):
                         return_value='x'):
             self.model.prepare_archive()
 
-        self.model.compress_netcdf_files.\
-            assert_called_once_with('(1m|1s|1y)', 'grid-1')
+        self.assertListEqual(self.model.compress_netcdf_files.mock_calls,
+                             [mock.call('(1m|1s|1y)', 'grid-1'),
+                              mock.call('(1m|1s|1y)', 'scalar')])
 
     @mock.patch('modeltemplate.utils')
     @mock.patch('modeltemplate.os.rename')
-    def test_compress_netcdf(self, mock_rename, mock_utils):
+    @mock.patch('modeltemplate.netcdf_utils')
+    def test_compress_netcdf(self, mock_ncf, mock_rename, mock_utils):
         '''Test compress_netcdf_files'''
         func.logtest('Assert behaviour of compress_netcdf_files:')
 
@@ -906,7 +908,8 @@ class ArchiveTests(unittest.TestCase):
         self.model.compress_file = mock.Mock(return_value=0)
 
         mock_utils.add_path.return_value = ['f1', 'f2_COMPRESS_FAILED']
-
+        mock_ncf.get_dataset.return_value.variables = [1,2,3]
+        
         with mock.patch('modeltemplate.ModelTemplate.model_realm',
                         return_value='x'):
             with mock.patch('modeltemplate.ModelTemplate.prefix',
@@ -929,7 +932,8 @@ class ArchiveTests(unittest.TestCase):
 
     @mock.patch('modeltemplate.utils')
     @mock.patch('modeltemplate.os.rename')
-    def test_compress_netcdf_inc_chunk(self, mock_rename, mock_utils):
+    @mock.patch('modeltemplate.netcdf_utils')
+    def test_compress_netcdf_inc_chunk(self, mock_ncf, mock_rename, mock_utils):
         '''Test compress_netcdf_files'''
         func.logtest('Assert compress_netcdf_files - no chunking exclusions:')
 
@@ -941,6 +945,7 @@ class ArchiveTests(unittest.TestCase):
         self.model.compress_file = mock.Mock(return_value=0)
 
         mock_utils.add_path.return_value = ['f1', 'f2_COMPRESS_FAILED']
+        mock_ncf.get_dataset.return_value.variables = [1,2,3]
 
         with mock.patch('modeltemplate.ModelTemplate.model_realm',
                         return_value='x'):
@@ -963,7 +968,8 @@ class ArchiveTests(unittest.TestCase):
         self.assertListEqual(self.model.compress_file.mock_calls, call_compress)        
 
     @mock.patch('modeltemplate.utils')
-    def test_compress_netcdf_excl_chunk(self, mock_utils):
+    @mock.patch('modeltemplate.netcdf_utils')
+    def test_compress_netcdf_excl_chunk(self, mock_ncf, mock_utils):
         '''Test compress_netcdf_files'''
         func.logtest('Assert compress_netcdf_files - chunking exclusion:')
 
@@ -977,6 +983,7 @@ class ArchiveTests(unittest.TestCase):
         mock_utils.add_path.return_value = ['path/to/si3_DATE_SBC-scalar.nc',
                                             'path/to/nemo_DATE_grid-T.nc',
                                             'model_DATE_modfield.nc']
+        mock_ncf.get_dataset.return_value.variables = [1,2,3]
 
         with mock.patch('modeltemplate.ModelTemplate.model_realm',
                         return_value='x'):
@@ -1000,6 +1007,44 @@ class ArchiveTests(unittest.TestCase):
         call_compress.append(mock.call('model_DATE_modfield.nc', 'comp_util',
                                     compression=5, chunking=None))
         self.assertListEqual(self.model.compress_file.mock_calls, call_compress)
+
+    @mock.patch('modeltemplate.utils.get_subset')
+    @mock.patch('modeltemplate.utils.add_path')
+    @mock.patch('modeltemplate.os.rename')
+    @mock.patch('modeltemplate.netcdf_utils')
+    def test_compress_netcdf_zerofields(self, mock_ncf, mock_rename,
+                                        mock_addpath, mock_subset):
+        '''Test compress_netcdf_files - fail with no fields present'''
+        func.logtest('Assert zero fields failure of compress_netcdf_files:')
+
+        self.model.naml.processing.compress_netcdf = 'comp_util'
+        self.model.naml.processing.compression_level = 5
+        self.model.naml.processing.chunking_arguments = 'chunks'
+
+        self.model.compress_file = mock.Mock(return_value=0)
+
+        mock_addpath.return_value = ['f1']
+        mock_ncf.get_dataset.return_value.variables = []
+        
+        with mock.patch('modeltemplate.ModelTemplate.model_realm',
+                        return_value='x'):
+            with mock.patch('modeltemplate.ModelTemplate.prefix',
+                            new_callable=mock.PropertyMock,
+                            return_value='RUNID'):
+                self.model.compress_netcdf_files('[6h|1d]', 'grid')
+
+        mock_rename.assert_called_once_with('f1', 'f1_COMPRESS_FAILED')
+
+        pattern = r'component_runidx_[6h|1d]_\d{4}\d{2}\d{2}-' + \
+            r'\d{4}\d{2}\d{2}_grid.nc(_COMPRESS_FAILED)?$'
+        mock_subset.assert_called_once_with('ModelDir/archive_ready',
+                                            pattern)
+
+        self.assertListEqual(self.model.compress_file.mock_calls,
+                             [mock.call('f1', 'comp_util',
+                                        compression=5, chunking='chunks')])
+
+        self.assertIn('Mean file contains no fields: f1', func.capture('err'))
 
     @mock.patch('modeltemplate.utils')
     @mock.patch('modeltemplate.os.rename')
