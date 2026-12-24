@@ -32,11 +32,11 @@ NAM_COMP_NAMES_ATM2OCN = {'ATM':'atm', 'JNR':'jnr',
 NAM_COMP_NAMES_OCN2OCN = {'OCN':'O_', 'BGC':'B_'}
 
 # The grid names for a ATMOS<->OCN coupling
-ATM2OCN_GRIDS = {'ATM':{'r':'riv3', 's':'scal', 't':'atm3',
+ATM2OCN_GRIDS = {'ATM':{'r':'riv3', 's':'scal', 't':'atm3', 'm':'amm3',
                         'u':'aum3', 'v':'avm3'},
-                 'JNR':{'r':'riv3', 's':'scal', 't':'jtm3',
+                 'JNR':{'r':'riv3', 's':'scal', 't':'jtm3', 'm':'jmm3',
                         'u':'jum3', 'v':'jvm3'},
-                 'OCN':{'r':'riv3', 's':'scal', 't':'tor1',
+                 'OCN':{'r':'riv3', 's':'scal', 't':'tor1', 'm':'mor1',
                         'u':'uor1', 'v':'vor1'},
                  'BGC':{'r':'riv3', 's':'scal', 't':'tbr1',
                         'u':'ubr1', 'v':'vbr1'}}
