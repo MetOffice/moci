@@ -26,11 +26,11 @@ import write_cf_name_table
 NAM_COMP_NAMES = {'ATM':'atm', 'JNR':'jnr', 'OCN':'model01_O'}
 
 # The grid names for a ATMOS<->OCN coupling
-ATM2OCN_GRIDS = {'ATM':{'u':'aum3', 'v':'avm3', 't':'atm3',
+ATM2OCN_GRIDS = {'ATM':{'u':'aum3', 'v':'avm3', 't':'atm3', 'm':'amm3',
                         'r':'riv3', 's':'scal'},
-                 'JNR':{'u':'jum3', 'v':'jvm3', 't':'jtm3',
+                 'JNR':{'u':'jum3', 'v':'jvm3', 't':'jtm3', 'm':'jmm3',
                         'r':'riv3', 's':'scal'},
-                 'OCN':{'u':'uor1', 'v':'vor1', 't':'tor1',
+                 'OCN':{'u':'uor1', 'v':'vor1', 't':'tor1', 't':'mor1',
                         'r':'riv3', 's':'scal'}}
 
 class StashInfo():

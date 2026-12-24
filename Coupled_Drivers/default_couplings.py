@@ -98,13 +98,13 @@ ATM2OCN_COUPLINGS = {'atmATMDUST':[1, 't', 'CD', 1, 93, 175],
                      'atmTsfIce':[5, 't', 'CD', 1, 66, 110],
                      'atm_Wind10':[1, 't', 'CD', 1, 4, 75]}
 
-ATM2OCN_COUPLINGS_NEMO306 = {'atmAntmass':[1, 't', 'NB', 1, 73, 145],
-                             'atmGrnmass':[1, 't', 'NB', 1, 72, 140],
+ATM2OCN_COUPLINGS_NEMO306 = {'atmAntmass':[1, 'm', 'NB', 1, 73, 145],
+                             'atmGrnmass':[1, 'm', 'NB', 1, 72, 140],
                              'atmIceEvp':[5, 't', 'CD', 1, 18, 55],
                              'atm_Runoff':[1, 't', 'CD', 1, 3, 80]}
 
-ATM2OCN_COUPLINGS_NEMO4 = {'atmAntmass':[1, 't', '0D', 1, 73, 145],
-                           'atmGrnmass':[1, 't', '0D', 1, 72, 140],
+ATM2OCN_COUPLINGS_NEMO4 = {'atmAntmass':[1, 'm', '0D', 1, 73, 145],
+                           'atmGrnmass':[1, 'm', '0D', 1, 72, 140],
                            'atmIceEvap':[5, 't', 'CD', 1, 18, 55],
                            'atm_MSLP':[1, 't', 'CD', 1, 55, 130],
                            'atmQtr':[5, 't', 'CD', 1, 131, 155],
